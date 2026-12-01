@@ -1,0 +1,88 @@
+define class LeaseTable as
+  let mut Array<int> tokens = [0, 0];
+  let mut Array<int> deadlines = [0, 0];
+  let int lastToken = 0;
+  let int clock = 0;
+
+  fnc valid_key(int key): bool {
+    return key >= 0 && key < self.tokens.size;
+  }
+
+  pub acquire(mut self LeaseTable)(int key, int now, int duration): int {
+    if !self.valid_key(key) || now < self.clock || duration <= 0; do
+      return 0;
+    fi
+    self.clock = now;
+    if self.tokens.get(key) != 0 && now < self.deadlines.get(key); do
+      return 0;
+    fi
+    val int expiry = now + duration;
+    val int token = self.lastToken + 1;
+    self.deadlines.set(key, expiry);
+    self.tokens.set(key, token);
+    self.lastToken = token;
+    return token;
+  }
+
+  pub fnc owns(int key, int token, int now): bool {
+    return self.valid_key(key) && token > 0 && now >= self.clock
+        && token == self.tokens.get(key) && now < self.deadlines.get(key);
+  }
+
+  pub release(mut self LeaseTable)(int key, int token, int now): bool {
+    if !self.owns(key, token, now); do
+      return false;
+    fi
+    self.clock = now;
+    self.tokens.set(key, 0);
+    return true;
+  }
+end
+
+// A protected resource remembers the greatest lease token it observed.
+define class Resource as
+  let int lastAccepted = 0;
+  let int value = 0;
+
+  pub fnc write(int token, int nextValue): bool {
+    if token <= 0 || token < self.lastAccepted; do
+      return false;
+    fi
+    self.lastAccepted = token;
+    self.value = nextValue;
+    return true;
+  }
+
+  pub fnc current(): int {
+    return self.value;
+  }
+end
+
+fnc exercise(): void {
+  let mut LeaseTable locks = new LeaseTable();
+  let mut Resource resource = new Resource();
+  val int first = locks.acquire(0, 0, 5);
+  val int other = locks.acquire(1, 1, 9);
+  check(first > 0 && other > first, "different keys can be held simultaneously");
+  check(resource.write(first, 12), "initial owner writes");
+  check(locks.acquire(0, 4, 5) == 0, "unexpired lease blocks a contender");
+  val int replacement = locks.acquire(0, 5, 4);
+  check(replacement > other && locks.owns(0, replacement, 5), "exact expiry allows a new lease");
+  check(!locks.owns(0, first, 5) && !locks.release(0, first, 5), "stale owner cannot release replacement");
+  check(resource.write(replacement, 21), "resource observes new lease");
+  check(!resource.write(first, 99) && resource.current() == 21, "resource rejects delayed stale write");
+  check(resource.write(replacement, 34), "current owner can write again");
+  check(locks.release(0, replacement, 6) && locks.owns(1, other, 6), "release affects only the matching key");
+  check(locks.acquire(0, 4, 1) == 0, "reject clock regression");
+}
+
+fnc check(bool condition, String scenario): void {
+  if !condition; do
+    rt fail(scenario);
+  fi
+}
+
+pub fnc main(): void {
+  exercise();
+  stdio.stdout.println("PASS lock-manager");
+}
