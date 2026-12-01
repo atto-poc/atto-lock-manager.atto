@@ -74,3 +74,27 @@ Keep state in explicit owners; use typed operations and bounded queues, with det
 
 Suggested layout: `src/` domain and adapters; `tests/` fixtures; `formal/` models; `bench/` workloads; `docs/` evidence. See [Atto specification](https://github.com/atto-lang/atto-spec) and [POC conformance](https://github.com/atto-poc/atto-poc-conformance).
 <!-- /atto-poc-roadmap-v1 -->
+
+<!-- atto-poc-implementation-v2 -->
+## Detailed implementation design (proposed)
+
+### Components and ownership
+Lock table, lease clock, fencing-token allocator, waiter queue. Use typed messages, bounded queues and explicit state owners.
+
+### Algorithm and implementation order
+Implement exclusive locks with monotonically increasing fencing tokens and virtual-time expiry. Resource adapter rejects stale tokens; renew and release require matching owner/token. Add bounded waiters and cancellation.
+
+### Executable acceptance workload
+Race 3 clients for one key, expire holder, grant next, reject old holder write; duplicate releases and clock jumps must not violate exclusivity.
+
+### Formal obligations
+Model lease transitions, monotonic tokens and guarded resource writes; expiry alone is not sufficient to prevent stale writers. Record assumptions, model bounds and counterexamples; model evidence alone is not guest evidence.
+
+### Benchmark
+Acquire p99, contention throughput and expiry-to-grant delay. Pin workload, source/compiler SHA, actual runner, allocations and peak memory.
+
+### Delivery gates
+- Implement deterministic Atto reference fixture and negative tests.
+- Execute real guest integration and failure-injection tests with bounded resources.
+- Run formal checks and qualify applicable backends independently; AOT and zero-guest-GC need measured evidence. Host-only and zero-step CI are not executed guest results.
+<!-- /atto-poc-implementation-v2 -->
