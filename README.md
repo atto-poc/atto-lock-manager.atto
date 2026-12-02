@@ -98,3 +98,7 @@ Acquire p99, contention throughput and expiry-to-grant delay. Pin workload, sour
 - Execute real guest integration and failure-injection tests with bounded resources.
 - Run formal checks and qualify applicable backends independently; AOT and zero-guest-GC need measured evidence. Host-only and zero-step CI are not executed guest results.
 <!-- /atto-poc-implementation-v2 -->
+
+## Bounded lease hardening (qualification pending)
+
+Finite timestamp and token caps, rejection atomicity and exact-expiry replacement. Eighty boundary histories and four SMT obligations. Fencing assumes trusted issuance and a resource that has observed the newest token; not a distributed lease service or authenticated transport.
