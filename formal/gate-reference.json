@@ -1,0 +1,15 @@
+{
+  "params": [
+    "op",
+    "last",
+    "token",
+    "now",
+    "deadline"
+  ],
+  "operations": [
+    0,
+    1
+  ],
+  "assertions": 180,
+  "reference": "(ite (= op 0) (ite (and (<= 0 last 999999) (>= now 0) (or (= token 0) (>= now deadline))) (+ last 1) 0) (ite (and (= token last) (> last 0)) 1 0))"
+}
